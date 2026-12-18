@@ -94,7 +94,8 @@ their current tools. QEMU still adds startup time.
 ```
 
 The launcher disables automatic Claude updates. Use the commands above instead.
-The updater keeps downloaded versions. The `previous` file records the last selected version.
+The updater keeps only the current and previous versions and deletes older downloads.
+The `previous` file records the last selected version.
 To return to that version, supply its number to `update`.
 
 ## Limits

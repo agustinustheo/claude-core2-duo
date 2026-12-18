@@ -62,6 +62,19 @@ class UpdateTests(unittest.TestCase):
         self.assertEqual((self.root / "current").read_text(), "2.1.100\n")
         self.assertFalse((self.root / "previous").exists())
 
+    def test_prune_keeps_current_and_previous(self):
+        downloads = self.root / "downloads"
+        for version in ("2.1.50", "2.1.100", "2.1.263"):
+            (downloads / ("claude-" + version)).write_bytes(b"x")
+            (downloads / (version + "-manifest.json")).write_text("{}")
+        (downloads / "latest").write_text("2.1.263\n")
+        update.activate(self.root, "2.1.263")
+        update.prune(self.root)
+        self.assertEqual(
+            sorted(path.name for path in downloads.iterdir()),
+            ["2.1.100-manifest.json", "2.1.263-manifest.json", "claude-2.1.100", "claude-2.1.263", "latest"],
+        )
+
     def test_same_version_keeps_previous(self):
         update.activate(self.root, "2.1.263")
         update.activate(self.root, "2.1.263")

@@ -94,6 +94,29 @@ def activate(root, version):
     atomic_write(current, new)
 
 
+def prune(root):
+    """Delete downloaded versions other than current and previous."""
+    keep = set()
+    for name in ("current", "previous"):
+        path = root / name
+        if path.exists():
+            version = path.read_text().strip()
+            if VERSION.fullmatch(version):
+                keep.add(version)
+    if not keep:
+        return
+    downloads = root / "downloads"
+    for path in downloads.iterdir():
+        if path.name.startswith("claude-"):
+            version = path.name[len("claude-"):]
+        elif path.name.endswith("-manifest.json"):
+            version = path.name[: -len("-manifest.json")]
+        else:
+            continue
+        if VERSION.fullmatch(version) and version not in keep:
+            path.unlink(missing_ok=True)
+
+
 def update(root, target):
     if target not in ("latest", "stable") and not VERSION.fullmatch(target):
         raise ValueError("Use latest, stable, or a version such as 2.1.263")
@@ -116,6 +139,7 @@ def update(root, target):
         smoke_check(root, binary, version)
         atomic_write(downloads / (version + "-manifest.json"), manifest)
         activate(root, version)
+        prune(root)
     print(version + " (Claude Code) activated; official SHA-256 verified.")
     print("Launch with " + str(root / "claude"))
 
