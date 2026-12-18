@@ -35,7 +35,8 @@ if [[ -z "${CLAUDE_CODE_SHELL_PREFIX:-}" && "$root" != *" -"* ]]; then
 fi
 # A script does not receive argv[0], so match the fixed leading arguments.
 tool=()
-if [[ $# -ge 5 && $1 == -G && $2 == --ignore-files && $3 == --hidden && $4 == -I && $5 == --exclude-dir=.git ]]; then
+if [[ $# -ge 5 && $1 == -G && $2 == --ignore-files && $3 == --hidden && $4 == -I &&
+      ( $5 == --exclude-dir=.git || $5 == --encoding=UTF-8 ) ]]; then
   tool=(-0 ugrep)
 elif [[ $# -ge 4 && $1 == -S && $2 == dfs && $3 == -regextype && $4 == findutils-default ]]; then
   tool=(-0 bfs)

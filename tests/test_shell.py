@@ -67,6 +67,30 @@ class ShellPrefixTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stdout, f"-cpu|max|-0|bfs|{native}|-S|dfs|-regextype|findutils-default|.|-name|*.txt|")
 
+    def test_hardcoded_native_path_runs_under_qemu(self):
+        # Claude Code 2.1.351 snapshots name the native binary and add --encoding.
+        # The quotes only allow the space in the temporary directory name.
+        native = str(self.native)
+        self.snapshot.write_text(f"""
+function grep {{
+  if [[ -x '{native}' ]]; then
+    (exec -a ugrep '{native}' -G --ignore-files --hidden -I --encoding=UTF-8 --exclude-dir=.git ${{1+"$@"}})
+  else command grep ${{1+"$@"}}; fi
+}}
+function find {{
+  if [[ -x '{native}' ]]; then
+    (exec -a bfs '{native}' -S dfs -regextype findutils-default ${{1+"$@"}})
+  else command find ${{1+"$@"}}; fi
+}}
+""")
+        result = self.run_command("grep -n x file")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout, f"-cpu|max|-0|ugrep|{native}|-G|--ignore-files|--hidden|-I|"
+                                        "--encoding=UTF-8|--exclude-dir=.git|-n|x|file|")
+        result = self.run_command("find . -name x")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout, f"-cpu|max|-0|bfs|{native}|-S|dfs|-regextype|findutils-default|.|-name|x|")
+
     def test_prefix_keeps_status_and_directory(self):
         result = self.run_command("cd downloads && pwd -P && exit 7")
         self.assertEqual(result.returncode, 7)

@@ -5,6 +5,17 @@
 set -euo pipefail
 root=$(dirname "$(readlink -f -- "${BASH_SOURCE[0]}")")
 export CLAUDE_CODE_EXECPATH="$root/claude"
+# Since 2.1.351 the snapshot functions name the native binary directly.
+# Point the snapshot that this command sources at the launcher instead.
+if [[ ${1:-} =~ ^source\ \'([^\']+)\' || ${1:-} =~ ^source\ ([^\ ]+) ]]; then
+  snapshot=${BASH_REMATCH[1]}
+  native="$root/downloads/claude-"
+  if [[ -f $snapshot && -w $snapshot ]] && grep -qF -- "$native" "$snapshot"; then
+    pattern=$(printf '%s' "$native" | sed 's/[][\.*^$|/]/\\&/g')
+    replacement=$(printf '%s' "$root/claude" | sed 's/[\&|]/\\&/g')
+    sed -i -E "s|${pattern}[0-9]+\\.[0-9]+\\.[0-9]+|${replacement}|g" "$snapshot"
+  fi
+fi
 # Claude writes Bash tool commands for its selected shell: bash or zsh.
 shell=${CLAUDE_CODE_SHELL:-${SHELL:-bash}}
 case "${shell##*/}" in bash|zsh) ;; *) shell=bash ;; esac

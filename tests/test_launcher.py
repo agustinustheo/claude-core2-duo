@@ -70,7 +70,8 @@ print(json.dumps({"args": sys.argv[1:], "rg": shutil.which("rg"),
         binary = str(self.root / "downloads/claude-2.1.263")
         ugrep = ["-G", "--ignore-files", "--hidden", "-I", "--exclude-dir=.git", "-rn", "a b"]
         bfs = ["-S", "dfs", "-regextype", "findutils-default", ".", "-name", "*.txt"]
-        for name, args in (("ugrep", ugrep), ("bfs", bfs)):
+        ugrep_utf8 = ["-G", "--ignore-files", "--hidden", "-I", "--encoding=UTF-8", "--exclude-dir=.git", "-n", "x"]
+        for name, args in (("ugrep", ugrep), ("ugrep", ugrep_utf8), ("bfs", bfs)):
             result = self.run_launcher(*args)
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual(json.loads(result.stdout)["args"], ["-cpu", "max", "-0", name, binary, *args])
